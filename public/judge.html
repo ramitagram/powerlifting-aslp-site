@@ -10,21 +10,39 @@
     <div class="container judge-control">
         <h1 id="judgeTitle">CONTROL DE JUEZ</h1>
         
-        <div class="judge-selector">
+        <div id="judgeSelector" class="judge-selector">
             <button onclick="selectJudge('left')">JUEZ IZQUIERDO</button>
             <button onclick="selectJudge('center')">JUEZ CENTRAL</button>
             <button onclick="selectJudge('right')">JUEZ DERECHO</button>
         </div>
         
         <div id="controlPanel" style="display: none;">
+            <button class="back-btn" onclick="goBack()">← VOLVER ATRÁS</button>
+            
             <div class="button-container">
-                <button class="control-btn white-btn" onclick="setColor('white')">BLANCO</button>
-                <button class="control-btn blue-btn" onclick="setColor('blue')">AZUL (VÁLIDO)</button>
+                <button class="control-btn white-btn" onclick="setColor('white')">BLANCO (VÁLIDO)</button>
                 <button class="control-btn red-btn" onclick="setColor('red')">ROJO (NULO)</button>
             </div>
+
+            <!-- Selección de motivo (solo si vota rojo) -->
+            <div id="reasonContainer" style="display: none;" class="reason-container">
+                <p>Selecciona el motivo:</p>
+                <div class="reason-buttons">
+                    <button class="reason-btn yellow-btn" onclick="setReason('yellow')" title="Motivo 1">AMARILLO</button>
+                    <button class="reason-btn blue-btn" onclick="setReason('blue')" title="Motivo 2">AZUL</button>
+                    <button class="reason-btn red-btn-reason" onclick="setReason('red')" title="Motivo 3">ROJO</button>
+                </div>
+            </div>
             
-            <div id="resetContainer" style="display: none;">
-                <button class="reset-btn" onclick="resetBoard()">RESETEAR MARCADOR</button>
+            <!-- Botones de cronómetro (solo para juez central) -->
+            <div id="timerControls" style="display: none;" class="timer-controls">
+                <button id="startTimerBtn" class="timer-btn start-btn" onclick="startTimer()">INICIAR CRONÓMETRO</button>
+                <button class="timer-btn reset-btn" onclick="resetTimer()">REINICIAR CRONÓMETRO</button>
+                <button class="timer-btn reset-match-btn" onclick="resetMatch()">REINICIAR INTENTO</button>
+            </div>
+
+            <div id="voteStatus" class="vote-status" style="display: none;">
+                ✓ Voto registrado
             </div>
         </div>
     </div>
@@ -33,10 +51,20 @@
     <script>
         const socket = io();
         let currentPosition = null;
+        let currentColor = null;
+        let currentReason = null;
+        let hasVoted = false;
         
         function selectJudge(position) {
+            if (hasVoted) return; // Evitar cambiar de juez después de votar
+            
             currentPosition = position;
+            currentColor = null;
+            currentReason = null;
+            document.getElementById('judgeSelector').style.display = 'none';
             document.getElementById('controlPanel').style.display = 'block';
+            document.getElementById('reasonContainer').style.display = 'none';
+            document.getElementById('voteStatus').style.display = 'none';
             
             const titles = {
                 'left': 'JUEZ IZQUIERDO',
@@ -46,25 +74,92 @@
             
             document.getElementById('judgeTitle').textContent = titles[position];
             
+            // Mostrar controles de cronómetro solo para juez central
+            const timerControls = document.getElementById('timerControls');
             if (position === 'center') {
-                document.getElementById('resetContainer').style.display = 'block';
+                timerControls.style.display = 'block';
             } else {
-                document.getElementById('resetContainer').style.display = 'none';
+                timerControls.style.display = 'none';
             }
+        }
+        
+        function goBack() {
+            currentPosition = null;
+            currentColor = null;
+            currentReason = null;
+            hasVoted = false;
+            document.getElementById('judgeSelector').style.display = 'flex';
+            document.getElementById('controlPanel').style.display = 'none';
+            document.getElementById('reasonContainer').style.display = 'none';
+            document.getElementById('voteStatus').style.display = 'none';
+            document.getElementById('controlPanel').querySelector('.button-container').style.opacity = '1';
+            document.getElementById('reasonContainer').style.opacity = '1';
+            document.getElementById('judgeTitle').textContent = 'CONTROL DE JUEZ';
         }
         
         function setColor(color) {
-            if (currentPosition) {
-                socket.emit('updateLight', {
-                    position: currentPosition,
-                    color: color
-                });
+            if (hasVoted) return;
+            
+            currentColor = color;
+            
+            if (color === 'red') {
+                document.getElementById('reasonContainer').style.display = 'block';
+            } else if (color === 'white') {
+                document.getElementById('reasonContainer').style.display = 'none';
+                submitVote(color, null);
             }
         }
         
-        function resetBoard() {
-            socket.emit('reset');
+        function setReason(reason) {
+            if (hasVoted) return;
+            
+            currentReason = reason;
+            submitVote(currentColor, reason);
         }
+        
+        function submitVote(color, reason) {
+            if (!currentPosition) return;
+            
+            hasVoted = true;
+            document.getElementById('controlPanel').querySelector('.button-container').style.opacity = '0.5';
+            document.getElementById('reasonContainer').style.opacity = '0.5';
+            document.getElementById('voteStatus').style.display = 'block';
+            
+            socket.emit('voteSubmitted', {
+                position: currentPosition,
+                color: color,
+                reason: reason
+            });
+        }
+        
+        function startTimer() {
+            socket.emit('timerStart');
+            document.getElementById('startTimerBtn').disabled = true;
+            document.getElementById('startTimerBtn').style.opacity = '0.5';
+        }
+        
+        function resetTimer() {
+            socket.emit('timerReset');
+            document.getElementById('startTimerBtn').disabled = false;
+            document.getElementById('startTimerBtn').style.opacity = '1';
+        }
+        
+        function resetMatch() {
+            socket.emit('resetLights');
+            document.getElementById('startTimerBtn').disabled = false;
+            document.getElementById('startTimerBtn').style.opacity = '1';
+        }
+        
+        // Escuchar cuando se resetea para permitir nuevo voto
+        socket.on('resetLights', () => {
+            currentColor = null;
+            currentReason = null;
+            hasVoted = false;
+            document.getElementById('reasonContainer').style.display = 'none';
+            document.getElementById('voteStatus').style.display = 'none';
+            document.getElementById('controlPanel').querySelector('.button-container').style.opacity = '1';
+            document.getElementById('reasonContainer').style.opacity = '1';
+        });
     </script>
 </body>
 </html>

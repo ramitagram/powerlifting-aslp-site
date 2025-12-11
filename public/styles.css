@@ -6,7 +6,7 @@
 
 body {
     font-family: Arial, sans-serif;
-    background-color: #1a1a1a;
+    background-color: #000000;
     color: white;
     min-height: 100vh;
     display: flex;
@@ -23,18 +23,61 @@ h1 {
     margin-bottom: 40px;
     font-size: 2.5em;
     text-transform: uppercase;
+    color: #F4D03F;
+}
+
+.judge-control h1 {
+    font-size: 2.5em;
+}
+
+.phase {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 80vh;
+}
+
+.timer {
+    font-size: 12em;
+    font-weight: bold;
+    color: #F4D03F;
+    margin-bottom: 40px;
+    font-family: 'Arial Black', sans-serif;
+    letter-spacing: 10px;
+}
+
+.timer-result {
+    font-size: 5em;
+    color: #F4D03F;
+    margin-bottom: 20px;
+    font-weight: bold;
+}
+
+.logo {
+    max-width: 700px;
+    height: auto;
+    margin-top: -30px;
 }
 
 .lights-container {
     display: flex;
     justify-content: center;
-    gap: 50px;
+    gap: 80px;
     padding: 40px;
+    flex-wrap: wrap;
+}
+
+.light-wrapper {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 20px;
 }
 
 .light {
-    width: 200px;
-    height: 200px;
+    width: 300px;
+    height: 300px;
     border-radius: 50%;
     border: 5px solid #333;
     box-shadow: 0 0 30px rgba(0, 0, 0, 0.5);
@@ -43,21 +86,69 @@ h1 {
 
 .light.white {
     background-color: white;
-    box-shadow: 0 0 30px rgba(255, 255, 255, 0.5);
-}
-
-.light.blue {
-    background-color: #0066ff;
-    box-shadow: 0 0 40px rgba(0, 102, 255, 0.8);
+    box-shadow: 0 0 30px rgba(255, 255, 255, 0.8);
 }
 
 .light.red {
-    background-color: #ff0000;
-    box-shadow: 0 0 40px rgba(255, 0, 0, 0.8);
+    background-color: #C41E3A;
+    box-shadow: 0 0 40px rgba(196, 30, 58, 0.8);
+}
+
+.light.loading {
+    background-color: rgba(255, 255, 255, 0.3);
+    box-shadow: 0 0 20px rgba(255, 255, 255, 0.3);
+}
+
+.light-reason {
+    width: 80px;
+    height: 80px;
+    border: 2px solid #666;
+    border-radius: 8px;
+    transition: all 0.3s ease;
+}
+
+.light-reason.transparent {
+    background-color: rgba(255, 255, 255, 0.2);
+    border: 2px solid rgba(255, 255, 255, 0.3);
+}
+
+.light-reason.yellow {
+    background-color: #F4D03F;
+    box-shadow: 0 0 15px rgba(244, 208, 63, 0.8);
+}
+
+.light-reason.blue {
+    background-color: #3B5BDB;
+    box-shadow: 0 0 15px rgba(59, 91, 219, 0.8);
+}
+
+.light-reason.red {
+    background-color: #C41E3A;
+    box-shadow: 0 0 15px rgba(196, 30, 58, 0.8);
 }
 
 .judge-control {
     max-width: 600px;
+}
+
+.back-btn {
+    display: block;
+    margin: 0 auto 30px;
+    padding: 15px 30px;
+    font-size: 1em;
+    font-weight: bold;
+    background-color: #555;
+    color: white;
+    border: 2px solid #777;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    text-transform: uppercase;
+}
+
+.back-btn:hover {
+    background-color: #666;
+    border-color: #999;
 }
 
 .judge-selector {
@@ -105,46 +196,166 @@ h1 {
 .white-btn {
     background-color: white;
     color: black;
+    font-weight: bold;
 }
 
 .white-btn:hover {
     background-color: #e0e0e0;
 }
 
-.blue-btn {
-    background-color: #0066ff;
-    color: white;
-}
-
-.blue-btn:hover {
-    background-color: #0052cc;
-}
-
 .red-btn {
-    background-color: #ff0000;
+    background-color: #C41E3A;
     color: white;
+    font-weight: bold;
 }
 
 .red-btn:hover {
-    background-color: #cc0000;
+    background-color: #a01729;
 }
 
-.reset-btn {
-    width: 100%;
+/* Estilos para selección de motivos */
+.reason-container {
+    margin-top: 30px;
     padding: 20px;
-    font-size: 1.2em;
+    background-color: #1a1a1a;
+    border-radius: 10px;
+}
+
+.reason-container p {
+    font-size: 1.1em;
+    margin-bottom: 20px;
+    color: #F4D03F;
+}
+
+.reason-buttons {
+    display: flex;
+    gap: 15px;
+    justify-content: center;
+    flex-wrap: wrap;
+}
+
+.reason-btn {
+    padding: 20px 30px;
+    font-size: 1.1em;
     font-weight: bold;
-    background-color: #ff6600;
-    color: white;
     border: none;
     border-radius: 10px;
     cursor: pointer;
     transition: all 0.3s ease;
     text-transform: uppercase;
+    min-width: 120px;
+}
+
+.yellow-btn {
+    background-color: #F4D03F;
+    color: black;
+}
+
+.yellow-btn:hover {
+    background-color: #d4b82a;
+}
+
+.blue-btn {
+    background-color: #3B5BDB;
+    color: white;
+}
+
+.blue-btn:hover {
+    background-color: #2a41b0;
+}
+
+.red-btn-reason {
+    background-color: #C41E3A;
+    color: white;
+}
+
+.red-btn-reason:hover {
+    background-color: #a01729;
+}
+
+/* Controles de cronómetro (solo juez central) */
+.timer-controls {
+    margin-top: 30px;
+    padding: 20px;
+    background-color: #1a1a1a;
+    border-radius: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+    align-items: center;
+    width: 100%;
+    max-width: 400px;
+    margin-left: auto;
+    margin-right: auto;
+}
+
+.timer-btn {
+    padding: 20px 30px;
+    font-size: 1.1em;
+    font-weight: bold;
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    text-transform: uppercase;
+    width: 100%;
+    text-align: center;
+}
+
+.start-btn {
+    background-color: #27AE60;
+    color: white;
+    margin-bottom: 5px;
+}
+
+.start-btn:hover:not(:disabled) {
+    background-color: #1E8449;
+}
+
+.start-btn:disabled {
+    background-color: #5D7D7D;
+    cursor: not-allowed;
+}
+
+.pause-btn {
+    background-color: #54cdfd;
+    color: white;
+    margin-bottom: 5px;
+}
+
+.pause-btn:hover {
+    background-color: #2bb6ec;
+}
+
+.reset-btn {
+    background-color: #F39C12;
+    color: white;
+    margin-bottom: 5px;
 }
 
 .reset-btn:hover {
-    background-color: #cc5200;
+    background-color: #D68910;
+}
+
+.reset-match-btn {
+    background-color: #8B0000;
+    color: white;
+    margin-bottom: 5px;
+}
+
+.reset-match-btn:hover {
+    background-color: #620000;
+}
+
+/* Estado del voto */
+.vote-status {
+    margin-top: 20px;
+    padding: 15px;
+    background-color: #27AE60;
+    border-radius: 8px;
+    font-size: 1.2em;
+    font-weight: bold;
+    color: white;
 }
 
 @media (max-width: 768px) {
@@ -160,5 +371,9 @@ h1 {
     
     h1 {
         font-size: 1.8em;
+    }
+    
+    .timer {
+        font-size: 5em;
     }
 }

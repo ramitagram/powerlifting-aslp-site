@@ -8,11 +8,49 @@
 </head>
 <body>
     <div class="container">
-        <h1>MARCADOR DE POWERLIFTING</h1>
-        <div class="lights-container">
-            <div class="light" id="left"></div>
-            <div class="light" id="center"></div>
-            <div class="light" id="right"></div>
+        <!-- Fase 1: Cronómetro y Logo -->
+        <div id="timerPhase" class="phase">
+            <div class="timer" id="timer">1:00</div>
+            <img src="./imag/ipflog.png" alt="IPF Logo" class="logo">
+        </div>
+
+        <!-- Fase 2: Luces con resultados -->
+        <div id="resultsPhase" class="phase" style="display: none;">
+            <h1>RESULTADO</h1>
+            <div class="timer-result" id="timerResult">1:00</div>
+            <div class="lights-container">
+                <div class="light-wrapper">
+                    <div class="light" id="left"></div>
+                    <div class="light-reason" id="leftReason"></div>
+                </div>
+                <div class="light-wrapper">
+                    <div class="light" id="center"></div>
+                    <div class="light-reason" id="centerReason"></div>
+                </div>
+                <div class="light-wrapper">
+                    <div class="light" id="right"></div>
+                    <div class="light-reason" id="rightReason"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Fase de carga: Luces transparentes -->
+        <div id="loadingPhase" class="phase" style="display: none;">
+            <div class="timer" id="timerLoading">1:00</div>
+            <div class="lights-container">
+                <div class="light-wrapper">
+                    <div class="light loading" id="leftLoading"></div>
+                    <div class="light-reason transparent"></div>
+                </div>
+                <div class="light-wrapper">
+                    <div class="light loading" id="centerLoading"></div>
+                    <div class="light-reason transparent"></div>
+                </div>
+                <div class="light-wrapper">
+                    <div class="light loading" id="rightLoading"></div>
+                    <div class="light-reason transparent"></div>
+                </div>
+            </div>
         </div>
     </div>
 
@@ -20,25 +58,115 @@
     <script>
         const socket = io();
         
-        const leftLight = document.getElementById('left');
-        const centerLight = document.getElementById('center');
-        const rightLight = document.getElementById('right');
-        
+        let timerInterval = null;
+        let timeRemaining = 60;
+        let votesCount = 0;
+        let votes = {
+            left: null,
+            center: null,
+            right: null
+        };
+
+        const timerPhase = document.getElementById('timerPhase');
+        const loadingPhase = document.getElementById('loadingPhase');
+        const resultsPhase = document.getElementById('resultsPhase');
+        const timer = document.getElementById('timer');
+        const timerLoading = document.getElementById('timerLoading');
+        const timerResult = document.getElementById('timerResult');
+
+        function formatTime(seconds) {
+            const mins = Math.floor(seconds / 60);
+            const secs = seconds % 60;
+            return `${mins}:${secs.toString().padStart(2, '0')}`;
+        }
+
+        function startTimer() {
+            if (timerInterval) clearInterval(timerInterval);
+            timeRemaining = 60;
+            
+            timerInterval = setInterval(() => {
+                if (timeRemaining > 0) {
+                    timeRemaining--;
+                    timer.textContent = formatTime(timeRemaining);
+                    timerLoading.textContent = formatTime(timeRemaining);
+                    timerResult.textContent = formatTime(timeRemaining);
+                } else {
+                    clearInterval(timerInterval);
+                    timerInterval = null;
+                }
+            }, 1000);
+        }
+
+        function resetTimer() {
+            if (timerInterval) clearInterval(timerInterval);
+            timerInterval = null;
+            timeRemaining = 60;
+            timer.textContent = formatTime(60);
+            timerLoading.textContent = formatTime(60);
+            timerResult.textContent = formatTime(60);
+        }
+
+        function updateLightDisplay(position, color, reason) {
+            const lightElement = document.getElementById(position);
+            const reasonElement = document.getElementById(position + 'Reason');
+            
+            lightElement.className = `light ${color}`;
+            
+            if (color === 'white') {
+                reasonElement.className = 'light-reason transparent';
+            } else if (color === 'red') {
+                reasonElement.className = `light-reason ${reason}`;
+            }
+        }
+
+        // Socket events
         socket.on('initialState', (lights) => {
-            leftLight.className = `light ${lights.left}`;
-            centerLight.className = `light ${lights.center}`;
-            rightLight.className = `light ${lights.right}`;
+            votesCount = 0;
+            votes = { left: null, center: null, right: null };
+            timerPhase.style.display = 'block';
+            loadingPhase.style.display = 'none';
+            resultsPhase.style.display = 'none';
+            resetTimer();
         });
-        
-        socket.on('lightChanged', (data) => {
-            const lightElement = document.getElementById(data.position);
-            lightElement.className = `light ${data.color}`;
+
+        socket.on('timerStart', () => {
+            startTimer();
         });
-        
-        socket.on('resetLights', (lights) => {
-            leftLight.className = `light ${lights.left}`;
-            centerLight.className = `light ${lights.center}`;
-            rightLight.className = `light ${lights.right}`;
+
+        socket.on('timerReset', () => {
+            resetTimer();
+        });
+
+        socket.on('voteSubmitted', (data) => {
+            votesCount++;
+            votes[data.position] = data;
+            
+            // Mostrar fase de carga una vez que hay al menos un voto
+            if (votesCount === 1) {
+                timerPhase.style.display = 'none';
+                loadingPhase.style.display = 'block';
+                resultsPhase.style.display = 'none';
+            }
+            
+            // Si todos votaron, mostrar resultados
+            if (votesCount === 3) {
+                timerPhase.style.display = 'none';
+                loadingPhase.style.display = 'none';
+                resultsPhase.style.display = 'block';
+                
+                updateLightDisplay('left', votes.left.color, votes.left.reason || '');
+                updateLightDisplay('center', votes.center.color, votes.center.reason || '');
+                updateLightDisplay('right', votes.right.color, votes.right.reason || '');
+            }
+        });
+
+        socket.on('resetLights', () => {
+            votesCount = 0;
+            votes = { left: null, center: null, right: null };
+            timerPhase.style.display = 'block';
+            loadingPhase.style.display = 'none';
+            resultsPhase.style.display = 'none';
+            resetTimer();
         });
     </script>
 </body>
